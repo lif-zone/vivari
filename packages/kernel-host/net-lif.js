@@ -110,11 +110,12 @@ export class LifRelay {
       const err = st.error;
       if (!err) return this._emit("onClose", id, CLOSE_VOLUNTARY, "");
       // A failed dial carries the out node's own Node code (ECONNREFUSED,
-      // ENOTFOUND, …). One with no code did not reach a server at all: the LIF
-      // network is offline, or the out node refused the address.
-      this._log(host + ":" + port + " " + err.message);
-      if (st.connected) this._emit("onClose", id, CLOSE_NETWORK, err.code || "ECONNRESET");
-      else this._emit("onClose", id, CLOSE_REFUSED, err.code || "ENETUNREACH");
+      // ENOTFOUND, …). An ELIF_XXX code (or none) did not reach a server at all:
+      // the LIF network is offline, or the out node refused the address.
+      this._log(host + ":" + port + " " + (err.code || "") + " " + err.message);
+      const code = String(err.code || "").startsWith("ELIF_") ? "" : err.code;
+      if (st.connected) this._emit("onClose", id, CLOSE_NETWORK, code || "ECONNRESET");
+      else this._emit("onClose", id, CLOSE_REFUSED, code || "ENETUNREACH");
     });
     sock.connect(port, host);
   }
