@@ -56,6 +56,7 @@ import { DBG_SAB_BYTES, makeDebugViews, writeDebugCommand } from "../protocol/de
 import { COREUTILS } from "./coreutils.js";
 import { CookieJar } from "./cookie-jar.js";
 import { NetRelay, CLOSE_NETWORK, CLOSE_REFUSED, CLOSE_UNREACHABLE, CLOSE_TIMEOUT } from "./net-relay.js";
+import { LifRelay } from "./net-lif.js";
 
 const EMPTY = new Uint8Array(0);
 
@@ -1505,6 +1506,7 @@ export class Kernel {
   // announced so a relay configured after boot still forwards them. Streams on a
   // relay being replaced die with it, and their guests hear so the way they would
   // from a dead peer: a pending dial is refused, a live connection reset.
+  // The url "lif" is the LIF network (net-lif.js): outbound only, no relay to run.
   setNetRelay(url) {
     if (this.netRelay) {
       const old = this.netRelay;
@@ -1518,7 +1520,7 @@ export class Kernel {
     const log = (line) => {
       if (this.onNetLog) this.onNetLog(line);
     };
-    this.netRelay = new NetRelay(url, {
+    const hooks = {
       log,
       onAccept: (streamId, port, remote) => this.netAccept(streamId, port, remote),
       onData: (streamId, chunk) => {
@@ -1541,7 +1543,8 @@ export class Kernel {
         const connId = this.netConnByStream.get(streamId);
         if (connId != null) this.netDeliverClose(connId, reason, detail);
       },
-    });
+    };
+    this.netRelay = url === "lif" ? new LifRelay(hooks) : new NetRelay(url, hooks);
     for (const port of this.listeners.keys()) this.netRelay.listen(port);
   }
 

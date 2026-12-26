@@ -84,10 +84,13 @@ export interface NotebookHandle {
 // studio is public, and a relay carries every outbound TCP byte and every inbound
 // connection of the VM, so a crafted link naming someone else's relay must not
 // be able to route a visitor's VM through it. Anything else is ignored.
+// `?net=lif` is the LIF network (kernel-host/net-lif.js): outbound only, and it
+// names no host, so a crafted link cannot point it at someone's relay.
 function readNetRelayParam(): string | undefined {
   if (typeof location === "undefined") return undefined;
   const raw = new URLSearchParams(location.search).get("net");
   if (!raw) return undefined;
+  if (raw === "lif") return raw;
   try {
     const u = new URL(raw);
     if (u.protocol !== "ws:" && u.protocol !== "wss:") return undefined;
